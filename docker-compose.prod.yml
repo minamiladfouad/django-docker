@@ -1,0 +1,67 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: pms_db
+    restart: always
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - pms_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pms_backend
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             gunicorn pms.wsgi:application --bind 0.0.0.0:8000 --workers=${GUNICORN_WORKERS:-4} --timeout=${GUNICORN_TIMEOUT:-120}"
+    env_file: .env
+    depends_on:
+      - db
+    volumes:
+      - static_volume:/app/static
+      - media_volume:/app/media
+    networks:
+      - pms_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pms_frontend
+    depends_on:
+      - backend
+    networks:
+      - pms_network
+
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: pms_nginx
+    ports:
+      - "80:80"
+      # - "443:443"  # Uncomment if you add SSL later
+    volumes:
+      - static_volume:/app/static
+      - media_volume:/app/media
+      - ./frontend/build:/usr/share/nginx/html
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - pms_network
+
+volumes:
+  postgres_data:
+  static_volume:
+  media_volume:
+
+networks:
+  pms_network:
+    driver: bridge
