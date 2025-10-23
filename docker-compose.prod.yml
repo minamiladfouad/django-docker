@@ -16,6 +16,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: pms_backend
+    restart: always
     command: >
       sh -c "python manage.py migrate &&
              python manage.py collectstatic --noinput &&
@@ -34,17 +35,19 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: pms_frontend
+    restart: always
     networks:
       - pms_network
 
   nginx:
     build:
-      context: ./nginx
-      dockerfile: Dockerfile
+      context: .                # ✅ Root context so it can access frontend/dist
+      dockerfile: nginx/Dockerfile
     container_name: pms_nginx
+    restart: always
     ports:
       - "80:80"
-      # - "443:443"  # uncomment for SSL
+      # - "443:443"  # Uncomment for SSL
     depends_on:
       - backend
       - frontend
