@@ -34,8 +34,6 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: pms_frontend
-    depends_on:
-      - backend
     networks:
       - pms_network
 
@@ -46,14 +44,13 @@ services:
     container_name: pms_nginx
     ports:
       - "80:80"
-      # - "443:443"  # Uncomment if you add SSL later
-    volumes:
-      - static_volume:/app/static
-      - media_volume:/app/media
-      - ./frontend/build:/usr/share/nginx/html
+      # - "443:443"  # uncomment for SSL
     depends_on:
       - backend
       - frontend
+    volumes:
+      - static_volume:/app/static
+      - media_volume:/app/media
     networks:
       - pms_network
 
